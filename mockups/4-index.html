@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1D2BD8">
+<title>PiTree</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+<style>
+  :root {
+    --ground: #1D2BD8;
+    --type: #FFFFFF;
+    --soft: #D9DCFC;   /* 6.5:1 on ground */
+    --line: #7F88EC;
+    --flood: #FF6F59;
+    --press: #F25540;
+    --ink: #14110F;    /* 6.8:1 on flood, 5.5:1 on press */
+
+    --edge: clamp(1.25rem, .6rem + 2.2vw, 4rem);
+    --small: clamp(.9375rem, .8rem + .4vw, 1.5rem);
+    --head: clamp(4.25rem, 10svh, 8rem);
+    --foot: clamp(3rem, 6.5svh, 5rem);
+
+    /* Seven rows share the first screen; further rows keep this height and scroll. */
+    --share: calc((100svh - var(--head) - var(--foot)) / 7);
+
+    /* Stacked: name above, description and address below. 8.4 = longest name in em, plus slack. */
+    --row: clamp(4.5rem, var(--share), 30vw);
+    --name: min(
+      calc((100vw - 2 * var(--edge)) / 8.4),
+      calc(var(--row) - 1.7 * var(--small) - .75rem)
+    );
+    --cols: minmax(0, 1fr) auto;
+    --stretch: 96%;
+  }
+
+  /* One line per project as soon as the screen is wide rather than tall. */
+  @media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+    :root {
+      --head: clamp(4.5rem, 13svh, 10rem);
+      --row: max(3.5rem, var(--share));
+      --name: min(
+        calc(var(--row) * .84),
+        calc((100vw - 2 * var(--edge) - 19.5 * var(--small) - 4rem) / 10)
+      );
+      --cols: minmax(0, 1fr) 15.5em 4em;
+      --stretch: 115%;
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html {
+    background: var(--ground);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    color-scheme: dark;
+    min-height: 100vh;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    background: var(--ground);
+    color: var(--soft);
+    font: 500 var(--small)/1.35 Archivo, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Header, rows and footer share one set of columns. */
+  header, a, footer {
+    display: grid;
+    grid-template-columns: var(--cols);
+    gap: .35em 2rem;
+    align-items: baseline;
+    align-content: center;
+    padding-inline: var(--edge);
+  }
+
+  header { min-height: var(--head); }
+
+  h1, .name {
+    color: var(--type);
+    font-weight: 700;
+    line-height: 1;
+    /* Pulls the stems of large letters onto the same edge as the small text. */
+    margin-left: -.045em;
+  }
+
+  h1 {
+    font-size: clamp(1.375rem, 1.1rem + .9vw, 2.75rem);
+    letter-spacing: -.02em;
+  }
+
+  ul { list-style: none; }
+
+  a {
+    position: relative;
+    min-height: var(--row);
+    border-block: 1px solid var(--line);
+    color: inherit;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .28s ease-out, border-color .28s ease-out, color .28s ease-out;
+  }
+
+  li + li a { margin-top: -1px; }
+
+  .name {
+    grid-column: 1 / -1;
+    font-size: var(--name);
+    font-stretch: var(--stretch);
+    letter-spacing: -.03em;
+    overflow-wrap: anywhere;
+    transition: transform .28s cubic-bezier(.2, .8, .2, 1), color .28s ease-out;
+  }
+
+  .port {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  footer {
+    min-height: var(--foot);
+    margin-top: auto;
+    font-size: max(.875rem, var(--small) * .85);
+  }
+
+  @media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+    .name { grid-column: auto; }
+    header p, footer p + p { grid-column: 2 / -1; }
+    /* Same column widths as the rows although the footer type is smaller. */
+    footer { grid-template-columns: minmax(0, 1fr) calc(19.5 * var(--small) + 2rem); }
+    footer p + p { grid-column: 2; }
+  }
+
+  /* The flood lands at once and drains slowly, so a moving pointer leaves a short wake. */
+  a:focus-visible, a:active {
+    z-index: 1;
+    background: var(--flood);
+    border-color: var(--flood);
+    color: var(--ink);
+    transition-duration: 0s;
+  }
+  a:focus-visible .name, a:active .name {
+    color: var(--ink);
+    transform: translateX(.16em);
+    transition-duration: .18s, 0s;
+  }
+
+  /* Only where a pointer really hovers, otherwise the state sticks after a tap. */
+  @media (hover: hover) {
+    a:hover {
+      z-index: 1;
+      background: var(--flood);
+      border-color: var(--flood);
+      color: var(--ink);
+      transition-duration: 0s;
+    }
+    a:hover .name {
+      color: var(--ink);
+      transform: translateX(.16em);
+      transition-duration: .18s, 0s;
+    }
+    a:active { background: var(--press); border-color: var(--press); }
+  }
+
+  a:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: -7px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    a, .name, a:hover .name, a:focus-visible .name, a:active .name { transition: none; }
+  }
+</style>
+</head>
+<!-- The empty handler makes iOS Safari apply :active on tap. -->
+<body ontouchstart="">
+
+<header>
+  <h1>PiTree</h1>
+  <p>Alle Projekte auf meinem Pi</p>
+</header>
+
+<main>
+  <ul role="list">
+    <li><a href="#fitnesstracker">
+      <span class="name">Fitnesstracker</span>
+      <span>Workouts und Fortschritt</span>
+      <span class="port">:3000</span>
+    </a></li>
+    <li><a href="#rezepte">
+      <span class="name">Rezepte</span>
+      <span>Gespeicherte Lieblingsrezepte</span>
+      <span class="port">:3001</span>
+    </a></li>
+    <li><a href="#einkaufszettel">
+      <span class="name">Einkaufszettel</span>
+      <span>Zettel scannen und abhaken</span>
+      <span class="port">:3002</span>
+    </a></li>
+    <li><a href="#lagersystem">
+      <span class="name">Lagersystem</span>
+      <span>Was liegt wo?</span>
+      <span class="port">:8080</span>
+    </a></li>
+    <li><a href="#temperatur">
+      <span class="name">Temperatur</span>
+      <span>Messwerte aus der Wohnung</span>
+      <span class="port">:8081</span>
+    </a></li>
+    <li><a href="#n8n">
+      <span class="name">n8n</span>
+      <span>Automationen und Workflows</span>
+      <span class="port">:5678</span>
+    </a></li>
+    <li><a href="#what-are-the-odds">
+      <span class="name" lang="en">What are the odds</span>
+      <span>Das Partyspiel</span>
+      <span class="port">:4200</span>
+    </a></li>
+  </ul>
+</main>
+
+<footer>
+  <p>raspberrypi.local</p>
+  <p>Beispieldaten im Mockup</p>
+</footer>
+
+</body>
+</html>

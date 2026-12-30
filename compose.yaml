@@ -1,0 +1,10 @@
+name: pitree
+
+services:
+  web:
+    image: nginx:alpine
+    ports:
+      - "8088:80"  # 80, 443 und 8080 sind auf dem Pi schon belegt
+    volumes:
+      - ./site:/usr/share/nginx/html:ro
+    restart: unless-stopped

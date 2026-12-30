@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PiTree</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&family=Modak&display=swap">
+<style>
+:root {
+  --ground: #FFE3EA;
+  --fruit: #C9184A;
+  --fruit-light: #E8436F;
+  --fruit-hover: #DA2455; /* brightest tone that still carries white text at 4.5:1 */
+  --fruit-dark: #8F0F35;
+  --leaf: #2F7D3B;
+  --leaf-dark: #1F5A2B;
+  --ink: #3D0417;
+  --on-fruit: #FFFFFF;
+  /* the one crisp highlight, in the ground colour */
+  --shine: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M17.7 24.8A41 41 0 0 1 36 11.5' fill='none' stroke='%23FFE3EA' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  --display: "Modak", "Baloo 2", ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+  --text: "Baloo 2", ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+
+  /* --d is the diameter of one drupelet; the whole berry is measured in it */
+  --d: min((100vw - 32px) / 2.04, 230px);
+  --axis: .933; /* centre line of the berry, in d */
+}
+
+*, ::before, ::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 28px 0 32px;
+  color-scheme: light;
+  background: var(--ground);
+  color: var(--ink);
+  font: 500 18px/1.3 var(--text);
+  text-align: center;
+}
+
+h1 {
+  margin: 0;
+  font: 400 clamp(72px, 24vw, 124px)/1 var(--display);
+}
+header p { margin: 0; font-size: 20px; }
+footer { margin-top: 28px; }
+footer p { margin: 0; font-weight: 700; }
+footer p + p { font-size: 14px; font-weight: 500; color: var(--fruit-dark); }
+
+/* ---------- the berry ---------- */
+
+.fruit {
+  position: relative;
+  width: calc(var(--d) * 1.866);
+  margin: calc(var(--d) * .72) auto 0;
+}
+
+.berry {
+  isolation: isolate; /* keeps the dark flesh behind the links but above the page */
+  display: grid;
+  grid-template-columns: repeat(2, calc(var(--d) * .866));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none; /* cells overlap; only the round links take the pointer */
+}
+
+.berry li { position: relative; }
+.berry li:not(.tip) { width: var(--d); height: var(--d); }
+
+/* phone: two columns, the right one hangs half a drupelet lower */
+.berry li:nth-child(even):not(.tip) { top: calc(var(--d) / 2); }
+
+/* dark flesh behind every drupelet; together it closes the gaps and draws the outline */
+.berry li:not(.tip)::before,
+.berry i::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: calc(var(--d) * -.08);
+  border-radius: 50%;
+  background: var(--fruit-dark);
+}
+.berry i::before { inset: calc(var(--d) * -.12); }
+
+/* one drupelet: lit rim top left, shadow bottom right, one highlight */
+.berry a, .berry i, .berry li::after {
+  --s: var(--d);
+  border-radius: 50%;
+  background:
+    var(--shine) center / 100% 100% no-repeat,
+    radial-gradient(circle calc(var(--s) * .5) at 54% 54%, transparent 99%, var(--fruit-light) 100%),
+    radial-gradient(circle calc(var(--s) * .5) at 43% 42%, transparent 99%, var(--fruit-dark) 100%),
+    var(--fruit);
+}
+
+.berry a {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 calc(var(--d) * .07);
+  color: var(--on-fruit);
+  text-align: center;
+  text-decoration: none;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .18s ease-out, background-color .18s;
+}
+.berry a:hover, .berry a:focus-visible {
+  z-index: 1;
+  background-color: var(--fruit-hover);
+  transform: scale(1.07);
+}
+.berry a:focus-visible {
+  z-index: 2;
+  outline: 4px solid var(--on-fruit);
+  box-shadow: 0 0 0 9px var(--ink);
+}
+.berry a:active {
+  background-color: var(--fruit);
+  transform: scale(.95);
+}
+
+.name {
+  max-width: 100%;
+  font-size: calc(var(--d) * .112);
+  font-weight: 700;
+  line-height: 1.05;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.desc {
+  max-width: 90%;
+  margin-top: .2em;
+  font-size: max(13px, calc(var(--d) * .074));
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.port {
+  margin-top: .45em;
+  padding: .05em .7em 0;
+  border-radius: 1em;
+  background: var(--fruit-dark);
+  font-size: max(13px, calc(var(--d) * .07));
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* ---------- decorative drupelets ---------- */
+
+.berry i {
+  --r: .42; /* radius in d */
+  --s: calc(var(--d) * var(--r) * 2);
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  left: calc((var(--d) - var(--s)) / 2);
+  top: calc((var(--d) - var(--s)) / 2);
+}
+.berry .fill { display: none; }
+
+/* small shoulder drupelet, phone: above the right column */
+.berry li:first-child::after {
+  --s: calc(var(--d) * .6);
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: var(--s);
+  height: var(--s);
+  left: calc(var(--d) * 1);
+  top: calc(var(--d) * -.1);
+  box-shadow: 0 0 0 calc(var(--d) * .08) var(--fruit-dark);
+}
+
+/* The tip: seven shrinking drupelets below the last row. x and y count in d from
+   the lowest row's centre; --m mirrors, --o is that centre's distance to the tip's cell. */
+.berry .tip { grid-column: 1 / -1; height: calc(var(--d) * var(--h)); }
+.tip i {
+  left: calc(var(--d) * (var(--axis) + var(--x) * var(--m)) - var(--s) / 2);
+  top: calc(var(--d) * (var(--y) + var(--o)) - var(--s) / 2);
+}
+.tip:nth-child(even) { --m: 1; --o: -.5; --h: .95; } /* odd number of projects */
+.tip:nth-child(odd) { --m: -1; --o: 0; --h: 1.45; }
+.tip i:nth-child(1) { --x: .362; --y: .377; --r: .38; }
+.tip i:nth-child(2) { --x: .749; --y: .045; --r: .13; }
+.tip i:nth-child(3) { --x: -.197; --y: .764; --r: .3; }
+.tip i:nth-child(4) { --x: -.661; --y: .641; --r: .18; }
+.tip i:nth-child(5) { --x: .292; --y: .993; --r: .24; }
+.tip i:nth-child(6) { --x: .67; --y: .833; --r: .17; }
+.tip i:nth-child(7) { --x: -.046; --y: 1.188; --r: .15; }
+
+/* ---------- crown: 100 units = 1d, origin = top centre of the berry ---------- */
+
+.crown {
+  position: absolute;
+  pointer-events: none;
+  left: calc(var(--d) * (var(--axis) - 1));
+  top: calc(var(--d) * -.75);
+  width: calc(var(--d) * 2);
+  height: calc(var(--d) * 1.25);
+}
+
+/* ---------- from 600px: rows of 2 and 3 ---------- */
+
+@media (min-width: 600px) {
+  :root { --d: min((100vw - 40px) / 3.24, 220px); --axis: 1.5; }
+
+  .fruit { width: calc(var(--d) * 3); }
+  .berry { grid-template-columns: repeat(6, calc(var(--d) / 2)); }
+  .berry li:not(.tip) { grid-column: span 2; margin-bottom: calc(var(--d) * -.134); }
+  .berry li:nth-child(even):not(.tip) { top: 0; }
+  .berry li:nth-child(5n+1):not(.tip) { grid-column: 2 / span 2; }
+  .berry li:nth-child(5n+3):not(.tip) { grid-column: 1 / span 2; }
+
+  /* fillers only complete a row that a project has already started */
+  .berry .fill { display: block; }
+  .berry .fill:nth-child(5n+1), .berry .fill:nth-child(5n+1) ~ .fill,
+  .berry .fill:nth-child(5n+3), .berry .fill:nth-child(5n+3) ~ .fill { display: none; }
+
+  /* small drupelets on both sides of every row of 2 */
+  .berry li:nth-child(5n+1):not(.tip)::after,
+  .berry li:nth-child(5n+2):not(.tip)::after {
+    --s: calc(var(--d) * .52);
+    content: "";
+    position: absolute;
+    z-index: -1;
+    width: var(--s);
+    height: var(--s);
+    left: calc(var(--d) * -.52);
+    top: calc(var(--d) * .24);
+    box-shadow: 0 0 0 calc(var(--d) * .13) var(--fruit-dark);
+  }
+  .berry li:nth-child(5n+2):not(.tip)::after { left: var(--d); }
+
+  /* tip below a row of 2 */
+  .tip:nth-child(n) { --m: 1; --o: -.366; --h: 1.3; }
+  .tip i:nth-child(1) { --x: 0; --y: .7; --r: .36; }
+  .tip i:nth-child(2) { --x: -.655; --y: .785; --r: .3; }
+  .tip i:nth-child(3) { --x: .655; --y: .785; --r: .3; }
+  .tip i:nth-child(4) { --x: -1.031; --y: .456; --r: .2; }
+  .tip i:nth-child(5) { --x: 1.031; --y: .456; --r: .2; }
+  .tip i:nth-child(6) { --x: -.1; --y: 1.322; --r: .27; }
+  .tip i:nth-child(7) { --x: .312; --y: 1.141; --r: .18; }
+
+  /* tip below a row of 3 */
+  .tip:is(:nth-child(5n+1), :nth-child(5n+2), :nth-child(5n+3)) {
+    & i:nth-child(1) { --x: 0; --y: 1.29; --r: .3; }
+    & i:nth-child(2) { --x: -.5; --y: .772; --r: .42; }
+    & i:nth-child(3) { --x: .5; --y: .772; --r: .42; }
+    & i:nth-child(4) { --x: -1.137; --y: .707; --r: .22; }
+    & i:nth-child(5) { --x: 1.137; --y: .707; --r: .22; }
+    & i:nth-child(6) { --x: -.465; --y: 1.361; --r: .17; }
+    & i:nth-child(7) { --x: .465; --y: 1.361; --r: .17; }
+  }
+}
+
+/* ---------- from 1160px: title beside the crown, berry on the right ---------- */
+
+@media (min-width: 1160px) {
+  :root { --d: clamp(186px, min(15.5vw, 20.7svh), 250px); }
+
+  body {
+    display: grid;
+    grid-template: "head berry" auto "foot berry" auto / auto auto;
+    justify-content: center;
+    align-content: center;
+    column-gap: 48px;
+    min-height: 100svh;
+    padding: 16px 24px;
+    text-align: left;
+  }
+  header { grid-area: head; margin-top: calc(var(--d) * .5); }
+  main { grid-area: berry; }
+  footer { grid-area: foot; align-self: end; margin: 0 0 calc(var(--d) * .2); }
+  h1 { font-size: min(12.5vw, 200px); }
+  header p { font-size: 26px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .berry a { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>PiTree</h1>
+  <p>Alle Projekte auf meinem Pi</p>
+</header>
+
+<main>
+  <!-- New project: add one more <li><a> before the fillers, everything else adapts. -->
+  <div class="fruit">
+  <ul class="berry" role="list">
+    <li><a href="#fitnesstracker"><span class="name">Fitnesstracker</span> <span class="desc">Workouts und Fortschritt</span> <span class="port">:3000</span></a></li>
+    <li><a href="#rezepte"><span class="name">Rezepte</span> <span class="desc">Gespeicherte Lieblingsrezepte</span> <span class="port">:3001</span></a></li>
+    <li><a href="#einkaufszettel"><span class="name">Einkaufszettel</span> <span class="desc">Zettel scannen und abhaken</span> <span class="port">:3002</span></a></li>
+    <li><a href="#lagersystem"><span class="name">Lagersystem</span> <span class="desc">Was liegt wo?</span> <span class="port">:8080</span></a></li>
+    <li><a href="#temperatur"><span class="name">Temperatur</span> <span class="desc">Messwerte aus der Wohnung</span> <span class="port">:8081</span></a></li>
+    <li><a href="#n8n"><span class="name">n8n</span> <span class="desc">Automationen und Workflows</span> <span class="port">:5678</span></a></li>
+    <li><a href="#what-are-the-odds"><span class="name">What are the odds</span> <span class="desc">Das Partyspiel</span> <span class="port">:4200</span></a></li>
+
+    <li class="fill" aria-hidden="true"><i></i></li>
+    <li class="fill" aria-hidden="true"><i></i></li>
+    <li class="tip" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    </li>
+  </ul>
+  <svg class="crown" viewBox="-100 -75 200 125" aria-hidden="true">
+    <!-- two leaves standing up behind the stem -->
+    <g fill="var(--leaf-dark)">
+      <path d="M-4 -6C-32 -12 -50 -30 -50 -56C-28 -54 -6 -36 4 -12Z"/>
+      <path d="M4 -6C32 -10 52 -26 54 -50C32 -52 8 -38 -2 -12Z"/>
+    </g>
+    <path fill="var(--leaf)" d="M4 -12C-6 -36 -28 -54 -50 -56C-36 -42 -20 -24 -4 -6Z"/>
+    <!-- shadow of the hanging leaves on the fruit -->
+    <path fill="var(--fruit-dark)" transform="translate(4 6)" d="M-2 -12C-24 -18 -42 -8 -40 16C-28 4 -10 8 2 2ZM2 -12C24 -18 42 -8 40 16C28 4 10 8 -2 2ZM-9 -8C-16 8 -9 24 2 40C12 24 16 8 9 -8Z"/>
+    <!-- five hanging leaves: lit shape first, shaded half on top -->
+    <g fill="var(--leaf)">
+      <path d="M0 -14C-22 -44 -62 -42 -88 4C-62 -10 -34 4 -4 4Z"/>
+      <path d="M0 -14C22 -44 62 -42 88 4C62 -10 34 4 4 4Z"/>
+    </g>
+    <g fill="var(--leaf-dark)">
+      <path d="M0 -14C-26 -26 -60 -24 -88 4C-62 -10 -34 4 -4 4Z"/>
+      <path d="M0 -14C26 -26 60 -24 88 4C62 -10 34 4 4 4Z"/>
+    </g>
+    <g fill="var(--leaf)">
+      <path d="M-2 -12C-24 -18 -42 -8 -40 16C-28 4 -10 8 2 2Z"/>
+      <path d="M2 -12C24 -18 42 -8 40 16C28 4 10 8 -2 2Z"/>
+    </g>
+    <g fill="var(--leaf-dark)">
+      <path d="M0 -8C-16 -8 -32 -4 -40 16C-28 4 -10 8 2 2Z"/>
+      <path d="M0 -8C16 -8 32 -4 40 16C28 4 10 8 -2 2Z"/>
+    </g>
+    <path fill="var(--leaf)" d="M-9 -8C-16 8 -9 24 2 40C12 24 16 8 9 -8Z"/>
+    <path fill="var(--leaf-dark)" d="M1 -8C3 8 3 24 2 40C12 24 16 8 9 -8Z"/>
+    <!-- stem -->
+    <path fill="var(--leaf)" d="M-8 -8C-7 -34 -3 -50 7 -68L20 -61C11 -46 8 -32 9 -8Z"/>
+    <path fill="var(--leaf-dark)" d="M2 -8C1 -32 5 -48 14 -64L20 -61C11 -46 8 -32 9 -8Z"/>
+  </svg>
+  </div>
+</main>
+
+<footer>
+  <p>raspberrypi.local</p>
+  <p>Beispieldaten im Mockup</p>
+</footer>
+
+</body>
+</html>

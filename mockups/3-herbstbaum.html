@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PiTree</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700&family=Sansita:wght@800;900&display=swap">
+<style>
+:root {
+  --himmel: #CFE8F0;
+  --wolke: #E8F5F9;
+  --sonne: #FDF1CB;
+  --huegel-1: #B4D8E0;
+  --huegel-2: #97C3C6;
+  --huegel-3: #F0BE62;
+  --huegel-4: #DB8436;
+  --gold: #F7B32B;
+  --gold-tief: #DE8A1E;
+  --orange: #E8702A;
+  --orange-tief: #C4541F;
+  --rost: #A63D17;
+  --rost-tief: #7C2A0D;
+  --rinde: #4A2C20;
+  --rinde-hell: #6E4532;
+  --rinde-tief: #35201A;
+  --erde: #2E1B14;
+  --holz: #FBE9C9;
+  --holz-hell: #FFF7E6;
+  --holz-schatten: #F2D9AE;
+  --holz-kante: #BE8B52;
+  --seil: #B97A3C;
+  --platine: #3B8474;
+  --platine-tief: #2C6A5D;
+  --metall: #DCE9EC;
+  --metall-tief: #A9C1C8;
+
+  --schrift-schild: Sansita, "Cooper Black", "Trebuchet MS", system-ui, sans-serif;
+  --schrift-text: "Alegreya Sans", "Gill Sans", Calibri, system-ui, sans-serif;
+
+  /* Handy: Stamm am linken Rand, alle Äste nach rechts */
+  --stamm: 3.5rem;            /* Breite eines Stammstücks */
+  --stamm-x: 1.75rem;         /* Mitte des Stamms */
+  --boden: 2.6rem;            /* Abstand Listenende bis Bodenkante */
+}
+
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--erde); color: var(--rinde); font: 500 1.0625rem/1.3 var(--schrift-text); color-scheme: light; }
+svg { display: block; overflow: visible; }
+ul { list-style: none; padding: 0; }
+
+/* Farben der Zeichnung */
+.gold { fill: var(--gold); }            .gold-tief { fill: var(--gold-tief); }
+.orange { fill: var(--orange); }        .orange-tief { fill: var(--orange-tief); }
+.rost { fill: var(--rost); }            .rost-tief { fill: var(--rost-tief); }
+.rinde { fill: var(--rinde); }          .rinde-hell { fill: var(--rinde-hell); }
+.rinde-tief { fill: var(--rinde-tief); } .erde { fill: var(--erde); }
+.laub-licht { fill: var(--laub); }      .laub-schatten { fill: var(--laub-tief); }
+.brettflaeche { fill: var(--flaeche, var(--holz)); }
+.brettschatten { fill: var(--holz-schatten); }
+.brettkante { fill: var(--holz-kante); }
+.maserung { fill: none; stroke: var(--holz-schatten); stroke-width: 2; stroke-linecap: round; }
+.furche { fill: none; stroke: var(--rinde-tief); stroke-width: 3; stroke-linecap: round; }
+.astloch { fill: var(--astloch, transparent); }
+.faser { fill: none; stroke: var(--rinde-hell); stroke-width: 4; stroke-linecap: round; }
+.leiterbahn { fill: none; stroke: var(--gold); stroke-width: 2; }
+.platine { fill: var(--platine); }      .platine-tief { fill: var(--platine-tief); }
+.metall { fill: var(--metall); }        .metall-tief { fill: var(--metall-tief); }
+.b-gold { color: var(--gold); }         .b-orange { color: var(--orange); }
+.b-rost { color: var(--rost); }         .b-tief { color: var(--orange-tief); }
+
+.vorrat { position: absolute; width: 0; height: 0; }
+.bild { position: relative; isolation: isolate; overflow: hidden; background: var(--himmel); }
+
+/* Himmel */
+.sonne, .wolke, .ferne, .wald { position: absolute; z-index: -1; }
+.sonne { left: 5%; top: 2.5rem; width: 11rem; fill: var(--sonne); }
+.wolke { fill: var(--wolke); width: 17rem; }
+.wolke-1 { left: -5rem; top: 27rem; }
+.wolke-2 { right: -4rem; top: 33rem; width: 21rem; }
+.flug { position: absolute; width: 1.75rem; }
+
+/* Krone */
+.krone { position: relative; z-index: 1; padding-top: .75rem; margin-bottom: 1.5rem; }
+.krone svg { position: relative; left: 50%; translate: -50%; width: 45rem; }
+.titel { position: absolute; inset: .75rem 0 0; display: grid; place-content: center; text-align: center; color: var(--holz); }
+h1 { font: 900 4.25rem/.95 var(--schrift-schild); text-shadow: .035em .04em 0 var(--rost-tief); }
+.titel p { font-size: 1.1875rem; line-height: 1.4; margin-top: .15rem; }
+
+/* Stamm, Äste, Schilder: jedes Projekt bringt sein eigenes Stück mit */
+.baum { position: relative; width: calc(100% - 1.5rem); max-width: 70rem; margin-inline: auto; }
+.hals { position: absolute; bottom: calc(100% - 1px); left: var(--stamm-x); translate: -50%; width: calc(var(--stamm) * 400 / 120); }
+li {
+  position: relative; padding: 1.1rem 0 1.2rem calc(var(--stamm) + .25rem);
+  --laub: var(--orange); --laub-tief: var(--orange-tief);
+  --trieb: var(--gold); --trieb-tief: var(--gold-tief);
+}
+li:nth-child(3n+2) { --laub: var(--gold); --laub-tief: var(--gold-tief); --trieb: var(--rost); --trieb-tief: var(--rost-tief); }
+li:nth-child(3n) { --laub: var(--rost); --laub-tief: var(--rost-tief); --trieb: var(--orange); --trieb-tief: var(--orange-tief); }
+li:nth-child(4n+3) { --astloch: var(--rinde-tief); }
+.stamm, .ast, .laub { position: absolute; }
+.stamm { top: 0; left: var(--stamm-x); translate: -50%; width: var(--stamm); height: calc(100% + 1px); }
+.ast { top: 0; left: calc(var(--stamm) - 1rem); width: calc(100% - var(--stamm) + 1rem); height: 4.2rem; }
+.laub { top: -.9rem; right: -.75rem; width: 6.5rem; }
+.trieb { display: none; --laub: var(--trieb); --laub-tief: var(--trieb-tief); }
+
+li a { position: relative; z-index: 1; display: block; padding-top: 2.6rem; color: var(--erde); text-decoration: none; transform-origin: 50% .75rem; -webkit-tap-highlight-color: transparent; }
+.seil { position: absolute; z-index: 1; top: 0; left: 50%; translate: -50%; width: 9rem; fill: none; stroke: var(--seil); stroke-width: 4; stroke-linecap: round; }
+.seil circle { fill: var(--rinde); stroke: none; }
+.brett { position: relative; display: block; top: 0; padding: 1.05rem 1rem 1.2rem; text-align: center; border-radius: .6rem; }
+.holz { position: absolute; inset: 0; width: 100%; height: 100%; }
+.name, .zweck { position: relative; display: block; }
+.name { font: 800 1.5rem/1.15 var(--schrift-schild); }
+.zweck { color: var(--rinde); }
+.port { position: absolute; right: 1rem; bottom: -.95rem; width: 4.75rem; height: 2.25rem; display: grid; place-items: center; font-weight: 700; line-height: 1; }
+.port svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.port span { position: relative; }
+
+li a:hover, li a:focus-visible { --flaeche: var(--holz-hell); }
+li a:hover .name, li a:focus-visible .name { color: var(--rost); }
+li a:focus-visible { outline: none; }
+li a:focus-visible .brett { outline: .25rem solid var(--erde); outline-offset: .2rem; }
+li a:active { --flaeche: var(--holz-schatten); }
+li a:active .name { color: var(--erde); }
+li a:active .brett { top: .2rem; }
+
+/* Boden */
+.grund { position: relative; padding: 19.25rem 1rem 2rem 7.5rem; color: var(--holz);
+  background: linear-gradient(transparent calc(var(--boden) + 6rem), var(--erde) calc(var(--boden) + 6rem)); }
+.ferne { left: 0; bottom: calc(100% - var(--boden) - 4.7rem); width: 100%; height: 62rem; }
+.wald { display: none; width: 19rem; bottom: calc(100% - var(--boden) - 3.4rem); }
+.scholle { position: absolute; left: 0; top: var(--boden); width: 100%; height: 6.2rem; }
+.wurzeln { position: absolute; top: -1px; }
+.wurzeln-schmal { left: 0; width: 24.375rem; }
+.wurzeln-breit { display: none; left: 50%; translate: -50%; width: 70rem; }
+.adresse { font: 800 1.375rem/1.3 var(--schrift-schild); }
+.hinweis { margin-top: .15rem; font-size: .9375rem; color: #DCC29C; }
+
+/* ab hier: Stamm in der Mitte, Äste abwechselnd rechts und links */
+@media (min-width: 47.5rem) {
+  :root { --stamm: 7.5rem; --stamm-x: 50%; --boden: 3.9rem; }
+  .krone { margin-bottom: 1.75rem; }
+  .krone svg { width: 58rem; }
+  h1 { font-size: 5.5rem; }
+  .titel p { font-size: 1.375rem; }
+  .baum { width: calc(100% - 2rem); }
+
+  li { height: 7.75rem; padding: 0; }
+  .ast { height: 5.625rem; left: calc(50% + var(--stamm) / 2 - 1.75rem); width: calc(50% - var(--stamm) / 2 + 1.75rem); }
+  .laub { top: -2.6rem; right: -.5rem; width: 10rem; }
+  .trieb { display: block; top: -.7rem; right: auto; left: calc(50% + var(--stamm) / 2 + .4rem); width: 4.5rem; }
+  li a { position: absolute; top: 1.5rem; padding-top: 3.5rem; left: calc(75% + var(--stamm) / 4); translate: -50%;
+    width: min(20.5rem, 50% - var(--stamm) / 2 - 1.5rem); transform-origin: 50% 1rem; }
+  .seil { width: 12rem; }
+
+  li:nth-child(even) .ast { left: 0; transform: scaleX(-1); }
+  li:nth-child(even) .laub { right: auto; left: -.5rem; }
+  li:nth-child(even) .trieb { left: auto; right: calc(50% + var(--stamm) / 2 + .4rem); }
+  li:nth-child(even) a { left: calc(25% - var(--stamm) / 4); }
+
+  .grund { padding: 21.75rem 1rem 2.25rem; text-align: center; }
+  .wurzeln-schmal { display: none; }
+  .wurzeln-breit { display: block; }
+}
+@media (min-width: 68.75rem) {
+  .krone svg { width: 74rem; }
+  h1 { font-size: 7rem; }
+  .titel p { font-size: 1.5rem; }
+  .name { font-size: 1.625rem; }
+  .wald { display: block; }
+  .wald-links { left: -1.5rem; }
+  .wald-rechts { right: -1.5rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  li a:hover, li a:focus-visible { animation: schaukeln 1.3s ease-in-out; }
+  .flug { animation: treiben 7s ease-in-out infinite alternate; }
+  .flug:nth-of-type(even) { animation-duration: 9s; animation-delay: -4s; }
+}
+@keyframes schaukeln {
+  20% { rotate: 2.4deg; }
+  45% { rotate: -1.8deg; }
+  70% { rotate: 1deg; }
+  88% { rotate: -.4deg; }
+}
+@keyframes treiben {
+  from { transform: translate(-.5rem, -.6rem) rotate(-14deg); }
+  to { transform: translate(.6rem, .8rem) rotate(16deg); }
+}
+</style>
+</head>
+<body>
+
+<svg class="vorrat" aria-hidden="true" focusable="false">
+  <defs>
+    <g id="blatt">
+      <path d="M0 9V20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <path d="M0-15C10-8 10 5 0 14C-10 5-10-8 0-15Z" fill="currentColor"/>
+      <path d="M0-15C10-8 10 5 0 14Z" class="erde" opacity=".2"/>
+    </g>
+
+    <!-- Stammstück: Kanten oben und unten identisch und senkrecht, dadurch endlos stapelbar -->
+    <g id="stamm">
+      <path class="rinde" d="M14 0C14 40 20 60 20 100C20 140 14 160 14 200H106C106 160 99 140 99 100C99 60 106 40 106 0Z"/>
+      <path class="rinde-hell" d="M14 0C14 40 20 60 20 100C20 140 14 160 14 200H32C32 165 40 140 38 100C36 60 32 40 32 0Z"/>
+      <path class="rinde-tief" d="M72 0C72 40 65 60 67 100C69 140 72 160 72 200H106C106 160 99 140 99 100C99 60 106 40 106 0Z"/>
+      <path class="furche" d="M50 22C45 52 46 70 51 96M58 118C53 142 54 160 58 182"/>
+      <path class="astloch" d="M49 108C57 112 59 130 52 146C44 142 41 122 49 108Z"/>
+    </g>
+
+    <g id="ast">
+      <path class="rinde" d="M286 32C308 12 318 0 322-18L328-17C326 4 318 18 304 32Z"/>
+      <path class="rinde" d="M0 14C24 34 60 36 120 34C210 31 310 26 400 8V13C320 40 220 52 130 53C70 54 28 62 0 84Z"/>
+      <path class="rinde-hell" d="M0 14C24 34 60 36 120 34C210 31 310 26 400 8V10C310 31 210 37 120 40C60 42 24 42 0 28Z"/>
+      <path class="rinde-tief" d="M400 13C320 40 220 52 130 53C70 54 28 62 0 84V68C28 55 70 49 130 48C220 46 320 35 400 12Z"/>
+    </g>
+
+    <g id="laub">
+      <g class="laub-schatten"><circle cx="38" cy="66" r="29"/><circle cx="78" cy="43" r="38"/><circle cx="120" cy="62" r="33"/><circle cx="82" cy="75" r="29"/></g>
+      <g class="laub-licht"><circle cx="35" cy="62" r="25"/><circle cx="73" cy="38" r="32"/><circle cx="114" cy="56" r="27"/><circle cx="77" cy="68" r="25"/></g>
+      <g class="laub-schatten"><path d="M58 34C68 28 80 32 84 42C74 46 63 44 58 34ZM98 58C107 50 119 52 125 61C115 67 104 67 98 58ZM30 66C38 58 49 60 54 68C46 74 36 74 30 66Z"/></g>
+      <use href="#blatt" class="b-gold" transform="translate(12 94) rotate(212) scale(.75)"/>
+      <use href="#blatt" class="b-orange" transform="translate(146 92) rotate(150) scale(.8)"/>
+    </g>
+
+    <g id="seil">
+      <path d="M96 28L26 66M96 28L166 66"/>
+      <ellipse cx="96" cy="16" rx="5" ry="13"/>
+      <circle cx="26" cy="67" r="4"/><circle cx="166" cy="67" r="4"/>
+    </g>
+
+    <g id="holz">
+      <path class="brettkante" transform="translate(2 4)" d="M10 6C90 2 240 8 320 3C326 4 328 10 326 20C322 40 329 60 326 76C325 82 320 83 314 82C220 86 110 79 14 84C6 84 4 78 5 70C8 50 2 30 5 14C5 9 7 6 10 6Z"/>
+      <path class="brettflaeche" d="M10 6C90 2 240 8 320 3C326 4 328 10 326 20C322 40 329 60 326 76C325 82 320 83 314 82C220 86 110 79 14 84C6 84 4 78 5 70C8 50 2 30 5 14C5 9 7 6 10 6Z"/>
+      <path class="brettschatten" d="M326 20C322 40 329 60 326 76C325 82 320 83 314 82C220 86 110 79 14 84C10 84 7 82 6 78C110 72 220 79 304 75C314 74 316 68 316 60C317 44 316 30 326 20Z"/>
+      <path class="maserung" d="M14 24C26 22 34 25 46 23M12 60C22 58 28 61 36 59M284 16C296 14 302 17 312 15M296 50C302 48 306 51 311 49"/>
+    </g>
+
+    <g id="portblatt">
+      <path class="gold" d="M2 21C12 3 50-3 75 13C64 35 22 41 2 21Z"/>
+      <path class="gold-tief" d="M2 21C22 41 64 35 75 13C60 29 28 33 2 21Z"/>
+    </g>
+
+    <g id="baeumchen">
+      <path class="rinde" d="M-4 0L-3-50H3L5 0Z"/>
+      <ellipse class="laub-schatten" cy="-72" rx="32" ry="42"/>
+      <ellipse class="laub-licht" cx="-5" cy="-77" rx="25" ry="35"/>
+    </g>
+
+    <!-- kleiner Einplatinenrechner, 140 x 92 -->
+    <g id="platine">
+      <rect x="4" y="5" width="140" height="92" rx="9" fill="#160C08"/>
+      <rect class="metall-tief" x="22" y="84" width="16" height="13" rx="2"/><rect class="metall-tief" x="50" y="84" width="16" height="13" rx="2"/>
+      <rect class="platine" width="140" height="92" rx="9"/>
+      <path class="platine-tief" d="M140 22V83A9 9 0 0 1 131 92H36C98 88 132 64 140 22Z"/>
+      <path class="leiterbahn" d="M57 62V76H92V60M42 46H26V70"/>
+      <circle class="gold" cx="10" cy="10" r="4.5"/><circle class="erde" cx="10" cy="10" r="2"/>
+      <circle class="gold" cx="10" cy="82" r="4.5"/><circle class="erde" cx="10" cy="82" r="2"/>
+      <rect class="erde" x="20" y="5" width="84" height="11" rx="2"/>
+      <path class="leiterbahn" stroke-dasharray="2.5 4" d="M24 8.5H101M24 12.5H101"/>
+      <rect class="metall" x="42" y="31" width="31" height="31" rx="3"/><path class="metall-tief" d="M73 34V59A3 3 0 0 1 70 62H45Z"/>
+      <rect class="erde" x="82" y="33" width="20" height="27" rx="2"/>
+      <g class="metall"><rect x="112" y="13" width="35" height="20" rx="2"/><rect x="112" y="38" width="35" height="20" rx="2"/><rect x="112" y="63" width="35" height="20" rx="2"/></g>
+      <path class="metall-tief" d="M112 27H147V33H112ZM112 52H147V58H112ZM112 77H147V83H112Z"/>
+    </g>
+
+    <clipPath id="hals-form"><path d="M154 160C154 120 140 92 92 62L10 20L40 0L120 36C150 52 170 60 185 60L190 0H225L222 56C250 50 280 30 300 0H370C330 60 246 90 246 160Z"/></clipPath>
+    <clipPath id="wurzel-breit-form"><path d="M514 0C514 45 508 78 478 104C430 140 340 138 250 160C180 177 130 205 70 204C135 216 200 198 265 184C340 168 410 168 462 160C440 200 418 240 424 282C428 312 446 330 478 336C452 318 446 300 446 278C446 240 470 200 500 172C520 160 600 160 620 172C650 200 674 240 674 278C674 300 668 318 642 336C674 330 692 312 696 282C702 240 680 200 658 160C710 170 780 174 850 196C915 216 970 240 1042 226C985 222 940 190 875 168C785 138 690 140 642 104C612 78 606 45 606 0Z"/></clipPath>
+    <clipPath id="wurzel-schmal-form"><path d="M18.5 0C18.5 40 14 62-10 80V130C10 122 18 132 20 150C18 230 50 282 112 290C180 296 240 280 300 272C230 262 180 276 120 270C66 262 50 210 62 150C72 128 100 118 140 122C200 128 240 150 290 146C330 143 350 160 392 158C350 150 335 128 290 130C240 132 205 104 150 98C100 92 61.5 74 61.5 0Z"/></clipPath>
+  </defs>
+</svg>
+
+<div class="bild">
+  <svg class="sonne" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/></svg>
+  <svg class="wolke wolke-1" viewBox="0 0 260 80" aria-hidden="true"><path d="M20 80C-8 78-4 46 24 48C26 18 74 8 92 34C112 14 152 22 154 48C176 36 204 46 204 62C236 56 262 78 238 80Z"/></svg>
+  <svg class="wolke wolke-2" viewBox="0 0 260 80" aria-hidden="true"><path d="M22 80C-6 80 2 54 32 58C36 36 70 30 84 46C96 10 156 4 168 42C190 32 216 42 214 60C246 58 254 80 236 80Z"/></svg>
+
+  <svg class="flug b-orange" style="left:24%;top:33rem" viewBox="-20 -20 40 40" aria-hidden="true"><use href="#blatt" transform="rotate(48)"/></svg>
+  <svg class="flug b-rost" style="left:70%;top:43.5rem" viewBox="-20 -20 40 40" aria-hidden="true"><use href="#blatt" transform="rotate(-62)"/></svg>
+  <svg class="flug b-gold" style="left:31%;top:51rem" viewBox="-20 -20 40 40" aria-hidden="true"><use href="#blatt" transform="rotate(115)"/></svg>
+  <svg class="flug b-orange" style="left:93%;top:62rem" viewBox="-20 -20 40 40" aria-hidden="true"><use href="#blatt" transform="rotate(24)"/></svg>
+  <svg class="flug b-rost" style="left:5%;top:70rem" viewBox="-20 -20 40 40" aria-hidden="true"><use href="#blatt" transform="rotate(-35)"/></svg>
+
+  <header class="krone">
+    <svg viewBox="0 0 1200 460" aria-hidden="true">
+      <!-- dunkles Inneres der Krone, trägt den Titel -->
+      <ellipse class="rost" cx="600" cy="235" rx="450" ry="185"/>
+      <!-- rechts, im Schatten -->
+      <g class="orange-tief"><circle cx="690" cy="64" r="52"/><circle cx="780" cy="83" r="66"/><circle cx="870" cy="111" r="74"/><circle cx="957" cy="158" r="74"/></g>
+      <g class="orange"><circle cx="684" cy="59" r="45"/><circle cx="772" cy="76" r="57"/><circle cx="861" cy="103" r="64"/><circle cx="947" cy="148" r="63"/></g>
+      <g class="rost-tief"><circle cx="970" cy="284" r="78"/><circle cx="1048" cy="236" r="84"/><circle cx="1086" cy="304" r="62"/><circle cx="1132" cy="262" r="44"/></g>
+      <g class="orange-tief"><circle cx="962" cy="276" r="68"/><circle cx="1038" cy="226" r="73"/><circle cx="1077" cy="296" r="53"/><circle cx="1126" cy="256" r="37"/></g>
+      <!-- links, im Licht -->
+      <g class="orange-tief"><circle cx="158" cy="231" r="86"/><circle cx="232" cy="284" r="78"/><circle cx="118" cy="298" r="66"/><circle cx="68" cy="252" r="44"/></g>
+      <g class="orange"><circle cx="150" cy="223" r="76"/><circle cx="222" cy="276" r="67"/><circle cx="110" cy="290" r="57"/><circle cx="63" cy="246" r="38"/></g>
+      <g class="gold-tief"><circle cx="250" cy="159" r="70"/><circle cx="330" cy="111" r="74"/><circle cx="420" cy="83" r="66"/><circle cx="510" cy="66" r="52"/><circle cx="600" cy="60" r="51"/></g>
+      <g class="gold"><circle cx="243" cy="151" r="61"/><circle cx="321" cy="102" r="64"/><circle cx="411" cy="75" r="57"/><circle cx="504" cy="60" r="45"/><circle cx="594" cy="54" r="44"/></g>
+      <!-- Unterkante -->
+      <g class="rost-tief"><circle cx="740" cy="400" r="47"/><circle cx="812" cy="385" r="60"/><circle cx="910" cy="353" r="70"/><circle cx="1002" cy="346" r="66"/></g>
+      <g class="orange-tief"><circle cx="734" cy="394" r="40"/><circle cx="804" cy="377" r="51"/><circle cx="901" cy="344" r="60"/><circle cx="993" cy="338" r="57"/></g>
+      <g class="orange-tief"><circle cx="205" cy="349" r="62"/><circle cx="290" cy="353" r="70"/><circle cx="390" cy="387" r="58"/><circle cx="476" cy="402" r="47"/><circle cx="548" cy="408" r="42"/><circle cx="612" cy="404" r="44"/><circle cx="676" cy="406" r="48"/></g>
+      <g class="orange"><circle cx="198" cy="342" r="53"/><circle cx="281" cy="344" r="60"/><circle cx="382" cy="379" r="49"/><circle cx="470" cy="396" r="40"/><circle cx="543" cy="403" r="35"/><circle cx="606" cy="398" r="37"/><circle cx="669" cy="399" r="40"/></g>
+      <!-- einzelne Blätter -->
+      <use href="#blatt" class="b-orange" transform="translate(282 118) rotate(-50) scale(1.3)"/>
+      <use href="#blatt" class="b-orange" transform="translate(372 66) rotate(-24) scale(1.3)"/>
+      <use href="#blatt" class="b-tief" transform="translate(236 176) rotate(-70) scale(1.2)"/>
+      <use href="#blatt" class="b-orange" transform="translate(500 48) rotate(-8) scale(1.1)"/>
+      <use href="#blatt" class="b-orange" transform="translate(598 46) rotate(14) scale(1.1)"/>
+      <use href="#blatt" class="b-gold" transform="translate(772 62) rotate(22) scale(1.3)"/>
+      <use href="#blatt" class="b-gold" transform="translate(862 94) rotate(40) scale(1.2)"/>
+      <use href="#blatt" class="b-rost" transform="translate(944 138) rotate(54) scale(1.3)"/>
+      <use href="#blatt" class="b-gold" transform="translate(132 206) rotate(-72) scale(1.3)"/>
+      <use href="#blatt" class="b-gold" transform="translate(98 284) rotate(-100) scale(1.2)"/>
+      <use href="#blatt" class="b-rost" transform="translate(206 268) rotate(-86) scale(1.2)"/>
+      <use href="#blatt" class="b-gold" transform="translate(1040 214) rotate(74) scale(1.3)"/>
+      <use href="#blatt" class="b-orange" transform="translate(1080 292) rotate(100) scale(1.2)"/>
+      <use href="#blatt" class="b-orange" transform="translate(958 270) rotate(84) scale(1.2)"/>
+      <use href="#blatt" class="b-gold" transform="translate(272 344) rotate(-130) scale(1.3)"/>
+      <use href="#blatt" class="b-rost" transform="translate(378 380) rotate(-150) scale(1.2)"/>
+      <use href="#blatt" class="b-gold" transform="translate(474 398) rotate(-168) scale(1.1)"/>
+      <use href="#blatt" class="b-gold" transform="translate(668 400) rotate(170) scale(1.1)"/>
+      <use href="#blatt" class="b-orange" transform="translate(800 376) rotate(150) scale(1.2)"/>
+      <use href="#blatt" class="b-gold" transform="translate(900 340) rotate(130) scale(1.3)"/>
+      <use href="#blatt" class="b-orange" transform="translate(992 340) rotate(118) scale(1.1)"/>
+    </svg>
+    <div class="titel">
+      <h1>PiTree</h1>
+      <p>Alle Projekte auf meinem Pi</p>
+    </div>
+  </header>
+
+  <main class="baum">
+    <svg class="hals" viewBox="0 0 400 160" aria-hidden="true">
+      <g clip-path="url(#hals-form)">
+        <path class="rinde" d="M0 0H400V160H0Z"/>
+        <path class="rinde-hell" d="M154 160H172C172 115 150 85 100 58L20 18L0 40L100 160Z"/>
+        <path class="rinde-tief" d="M212 160C212 105 244 78 300 48L400 0V160Z"/>
+      </g>
+    </svg>
+    <ul role="list">
+      <li>
+        <svg class="ast" viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true"><use href="#ast"/></svg>
+        <svg class="laub" viewBox="0 0 160 110" aria-hidden="true"><use href="#laub"/></svg>
+        <svg class="laub trieb" viewBox="0 0 160 110" aria-hidden="true"><use href="#laub"/></svg>
+        <svg class="stamm" viewBox="0 0 120 200" preserveAspectRatio="none" aria-hidden="true"><use href="#stamm"/></svg>
+        <a href="#fitnesstracker">
+          <svg class="seil" viewBox="0 0 192 72" aria-hidden="true"><use href="#seil"/></svg>
+          <span class="brett">
+            <svg class="holz" viewBox="0 0 330 88" preserveAspectRatio="none" aria-hidden="true"><use href="#holz"/></svg>
+            <span class="name">Fitnesstracker</span>
+            <span class="zweck">Workouts und Fortschritt</span>
+            <span class="port"><svg viewBox="0 0 76 36" aria-hidden="true"><use href="#portblatt"/></svg><span>:3000</span></span>
+          </span>
+        </a>
+      </li>
+      <li>
+        <svg class="ast" viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true"><use href="#ast"/></svg>
+        <svg class="laub" viewBox="0 0 160 110" aria-hidden="true"><use href="#laub"/></svg>
+        <svg class="laub trieb" viewBox="0 0 160 110" aria-hidden="true"><use href="#laub"/></svg>
+        <svg class="stamm" viewBox="0 0 120 200" preserveAspectRatio="none" aria-hidden="true"><use href="#stamm"/></svg>
+        <a href="#rezepte">
+          <svg class="seil" viewBox="0 0 192 72" aria-hidden="true"><use href="#seil"/></svg>
+          <span class="brett">
+            <svg class="holz" viewBox="0 0 330 88" preserveAspectRatio="none" aria-hidden="true"><use href="#holz"/></svg>
+            <span class="name">Rezepte</span>
+            <span class="zweck">Gespeicherte Lieblingsrezepte</span>
+            <span class="port"><svg viewBox="0 0 76 36" aria-hidden="true"><use href="#portblatt"/></svg><span>:3001</span></span>
+          </span>
+        </a>
+      </li>
+      <li>
+        <svg class="ast" viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true"><use href="#ast"/></svg>
+        <svg class="laub" viewBox="0 0 160 110" aria-hidden="true"><use href="#laub"/></svg>
+        <svg class="laub trieb" viewBox="0 0 160 110" aria-hidden="true"><use href="#laub"/></svg>
+        <svg class="stamm" viewBox="0 0 120 200" preserveAspectRatio="none" aria-hidden="true"><use href="#stamm"/></svg>
+        <a href="#einkaufszettel">
+          <svg class="seil" viewBox="0 0 192 72" aria-hidden="true"><use href="#seil"/></svg>
+          <span class="brett">
+            <svg class="holz" viewBox="0 0 330 88" preserveAspectRatio="none" aria-hidden="true"><use href="#holz"/></svg>
+            <span class="name">Einkaufszettel</span>
+            <span class="zweck">Zettel scannen und abhaken</span>
+            <span class="port"><svg viewBox="0 0 76 36" aria-hidden="true"><use href="#portblatt"/></svg><span>:3002</span></span>
+          </span>
+        </a>
+      </li>
+      <li>
+        <svg class="ast" viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true"><use href="#ast"/></svg>
+        <svg class="laub" viewBox="0 0 160 110" aria-hidden="true"><use href="#laub"/></svg>
+        <svg class="laub trieb" viewBox="0 0 160 110" aria-hidden="true"><use href="#laub"/></svg>
+        <svg class="stamm" viewBox="0 0 120 200" preserveAspectRatio="none" aria-hidden="true"><use href="#stamm"/></svg>
+        <a href="#lagersystem">
+          <svg class="seil" viewBox="0 0 192 72" aria-hidden="true"><use href="#seil"/></svg>
+          <span class="brett">
+            <svg class="holz" viewBox="0 0 330 88" preserveAspectRatio="none" aria-hidden="true"><use href="#holz"/></svg>
+            <span class="name">Lagersystem</span>
+            <span class="zweck">Was liegt wo?</span>
+            <span class="port"><svg viewBox="0 0 76 36" aria-hidden="true"><use href="#portblatt"/></svg><span>:8080</span></span>
+          </span>
+        </a>
+      </li>
+      <li>
+        <svg class="ast" viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true"><use href="#ast"/></svg>
+        <svg class="laub" viewBox="0 0 160 110" aria-hidden="true"><use href="#laub"/></svg>
+        <svg class="laub trieb" viewBox="0 0 160 110" aria-hidden="true"><use href="#laub"/></svg>
+        <svg class="stamm" viewBox="0 0 120 200" preserveAspectRatio="none" aria-hidden="true"><use href="#stamm"/></svg>
+        <a href="#temperatur">
+          <svg class="seil" viewBox="0 0 192 72" aria-hidden="true"><use href="#seil"/></svg>
+          <span class="brett">
+            <svg class="holz" viewBox="0 0 330 88" preserveAspectRatio="none" aria-hidden="true"><use href="#holz"/></svg>
+            <span class="name">Temperatur</span>
+            <span class="zweck">Messwerte aus der Wohnung</span>
+            <span class="port"><svg viewBox="0 0 76 36" aria-hidden="true"><use href="#portblatt"/></svg><span>:8081</span></span>
+          </span>
+        </a>
+      </li>
+      <li>
+        <svg class="ast" viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true"><use href="#ast"/></svg>
+        <svg class="laub" viewBox="0 0 160 110" aria-hidden="true"><use href="#laub"/></svg>
+        <svg class="laub trieb" viewBox="0 0 160 110" aria-hidden="true"><use href="#laub"/></svg>
+        <svg class="stamm" viewBox="0 0 120 200" preserveAspectRatio="none" aria-hidden="true"><use href="#stamm"/></svg>
+        <a href="#n8n">
+          <svg class="seil" viewBox="0 0 192 72" aria-hidden="true"><use href="#seil"/></svg>
+          <span class="brett">
+            <svg class="holz" viewBox="0 0 330 88" preserveAspectRatio="none" aria-hidden="true"><use href="#holz"/></svg>
+            <span class="name">n8n</span>
+            <span class="zweck">Automationen und Workflows</span>
+            <span class="port"><svg viewBox="0 0 76 36" aria-hidden="true"><use href="#portblatt"/></svg><span>:5678</span></span>
+          </span>
+        </a>
+      </li>
+      <li>
+        <svg class="ast" viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true"><use href="#ast"/></svg>
+        <svg class="laub" viewBox="0 0 160 110" aria-hidden="true"><use href="#laub"/></svg>
+        <svg class="laub trieb" viewBox="0 0 160 110" aria-hidden="true"><use href="#laub"/></svg>
+        <svg class="stamm" viewBox="0 0 120 200" preserveAspectRatio="none" aria-hidden="true"><use href="#stamm"/></svg>
+        <a href="#what-are-the-odds">
+          <svg class="seil" viewBox="0 0 192 72" aria-hidden="true"><use href="#seil"/></svg>
+          <span class="brett">
+            <svg class="holz" viewBox="0 0 330 88" preserveAspectRatio="none" aria-hidden="true"><use href="#holz"/></svg>
+            <span class="name">What are the odds</span>
+            <span class="zweck">Das Partyspiel</span>
+            <span class="port"><svg viewBox="0 0 76 36" aria-hidden="true"><use href="#portblatt"/></svg><span>:4200</span></span>
+          </span>
+        </a>
+      </li>
+    </ul>
+  </main>
+
+  <footer class="grund">
+    <svg class="ferne" viewBox="0 0 1440 1000" preserveAspectRatio="none" aria-hidden="true">
+      <path style="fill:var(--huegel-1)" d="M0 300C190 170 380 150 560 260C740 370 900 240 1090 170C1240 116 1360 160 1440 220V1000H0Z"/>
+      <path fill="#A5CED7" d="M330 188C420 184 490 217 560 260C740 370 900 240 1090 170C980 270 900 420 700 430C520 430 440 290 330 188Z"/>
+      <path style="fill:var(--huegel-2)" d="M0 480C150 400 330 390 500 470C700 562 860 560 1040 450C1190 360 1340 380 1440 430V1000H0Z"/>
+      <path fill="#86B5B9" d="M300 420C370 418 438 441 500 470C700 562 860 560 1040 450C960 560 860 680 660 660C480 640 400 520 300 420Z"/>
+      <path style="fill:var(--huegel-3)" d="M0 660C220 580 400 600 640 690C860 770 1130 700 1440 600V1000H0Z"/>
+      <path fill="#E6A94A" d="M290 612C410 616 520 645 640 690C860 770 1130 700 1440 600V690C1180 780 900 850 660 800C480 760 390 690 290 612Z"/>
+      <path style="fill:var(--huegel-4)" d="M0 850C260 780 470 800 720 860C960 910 1220 880 1440 790V1000H0Z"/>
+    </svg>
+    <svg class="wald wald-links" viewBox="0 0 300 170" aria-hidden="true">
+      <use href="#baeumchen" style="--laub:var(--orange-tief);--laub-tief:var(--rost)" transform="translate(120 160) scale(1.1)"/>
+      <use href="#baeumchen" style="--laub:var(--gold);--laub-tief:var(--gold-tief)" transform="translate(66 166) scale(1.35)"/>
+      <use href="#baeumchen" style="--laub:var(--rost);--laub-tief:var(--rost-tief)" transform="translate(178 164) scale(.9)"/>
+      <use href="#baeumchen" style="--laub:var(--gold);--laub-tief:var(--gold-tief)" transform="translate(222 164) scale(.65)"/>
+    </svg>
+    <svg class="wald wald-rechts" viewBox="0 0 300 170" aria-hidden="true">
+      <use href="#baeumchen" style="--laub:var(--gold);--laub-tief:var(--gold-tief)" transform="translate(110 164) scale(.7)"/>
+      <use href="#baeumchen" style="--laub:var(--rost);--laub-tief:var(--rost-tief)" transform="translate(238 160) scale(1.3)"/>
+      <use href="#baeumchen" style="--laub:var(--orange);--laub-tief:var(--orange-tief)" transform="translate(170 166) scale(1.1)"/>
+    </svg>
+    <svg class="scholle" viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true">
+      <path class="orange-tief" d="M0 40C240 10 480 30 720 34C960 38 1200 60 1440 22V101H0Z"/>
+      <path class="rost" d="M0 52C220 26 470 40 720 45C970 50 1210 70 1440 34V101H0Z"/>
+      <path class="erde" d="M0 64C200 42 460 52 720 57C980 62 1220 80 1440 46V101H0Z"/>
+    </svg>
+
+    <svg class="wurzeln wurzeln-breit" viewBox="0 0 1120 345" aria-hidden="true">
+      <g class="rinde"><ellipse cx="180" cy="262" rx="26" ry="15"/><ellipse cx="330" cy="236" rx="15" ry="9"/><ellipse cx="800" cy="262" rx="20" ry="12"/><ellipse cx="960" cy="288" rx="30" ry="16"/></g>
+      <g class="rinde-hell"><ellipse cx="174" cy="257" rx="16" ry="7"/><ellipse cx="327" cy="233" rx="9" ry="4"/><ellipse cx="796" cy="258" rx="12" ry="5"/><ellipse cx="953" cy="282" rx="18" ry="7"/></g>
+      <path class="faser" d="M300 172C270 200 262 214 226 226M392 164C372 192 372 214 346 262M430 238C404 252 398 276 372 296M746 170C770 198 768 222 796 236M692 244C716 258 722 284 748 298"/>
+      <g clip-path="url(#wurzel-breit-form)">
+        <path class="rinde" d="M0 0H1120V345H0Z"/>
+        <path class="rinde-hell" d="M514 0H532C532 55 522 95 482 122C420 150 340 152 255 172C190 188 130 208 60 206V90L480 0ZM462 156C436 200 420 240 431 286C420 290 400 280 400 240C410 200 430 170 462 156ZM668 122C750 150 800 152 872 178C935 202 985 226 1050 226V150L668 80Z"/>
+        <path class="rinde-tief" d="M572 0C572 60 600 112 668 128L720 100L660 0ZM500 168C462 208 437 240 437 282C437 310 450 326 480 340H520V166ZM666 158C688 200 688 250 685 285C681 315 664 330 640 338H730V166Z"/>
+        <path class="furche" d="M548 20C546 60 542 90 520 120M560 60C562 90 566 110 574 134"/>
+      </g>
+      <use href="#platine" x="490" y="200"/>
+      <path class="faser" d="M526 158C520 176 522 192 522 207M545 158C548 178 542 190 544 207M564 158C560 178 568 190 566 207M584 158C590 178 586 192 587 207"/>
+      <use href="#blatt" class="b-gold" transform="translate(438 92) rotate(74)"/>
+      <use href="#blatt" class="b-orange" transform="translate(392 90) rotate(-80) scale(.9)"/>
+      <use href="#blatt" class="b-gold" transform="translate(694 98) rotate(-66)"/>
+      <use href="#blatt" class="b-gold" transform="translate(262 88) rotate(100) scale(.85)"/>
+      <use href="#blatt" class="b-orange" transform="translate(842 102) rotate(82)"/>
+    </svg>
+
+    <svg class="wurzeln wurzeln-schmal" viewBox="0 0 390 300" aria-hidden="true">
+      <g class="rinde"><ellipse cx="318" cy="206" rx="20" ry="12"/><ellipse cx="352" cy="244" rx="12" ry="8"/></g>
+      <g class="rinde-hell"><ellipse cx="314" cy="202" rx="12" ry="5"/><ellipse cx="350" cy="241" rx="7" ry="3"/></g>
+      <path class="faser" d="M296 140C308 158 304 172 322 182M58 214C76 220 84 214 100 224"/>
+      <g clip-path="url(#wurzel-schmal-form)">
+        <path class="rinde" d="M-20 0H400V300H-20Z"/>
+        <path class="rinde-hell" d="M18.5 0H27C27 45 22 74-10 94V0ZM60 84C100 104 150 104 200 118C240 130 262 138 296 136C334 134 350 154 392 158V90H60ZM0 140H32C32 210 50 258 100 284L60 300H0ZM100 258C180 276 230 260 300 272C230 270 180 284 100 274Z"/>
+        <path class="rinde-tief" d="M45.6 0C45.6 50 58 84 96 100L130 80L70 0Z"/>
+        <path class="furche" d="M36 14C35 44 34 66 24 92M42 60C44 86 48 100 58 116"/>
+      </g>
+      <use href="#platine" x="122" y="152"/>
+      <path class="faser" d="M156 114C150 130 154 146 154 159M176 118C180 134 174 148 176 159M198 122C194 138 200 148 198 159M218 128C222 142 216 150 218 159"/>
+      <use href="#blatt" class="b-gold" transform="translate(112 72) rotate(76) scale(.9)"/>
+      <use href="#blatt" class="b-orange" transform="translate(262 72) rotate(-70) scale(.9)"/>
+      <use href="#blatt" class="b-gold" transform="translate(334 76) rotate(94) scale(.8)"/>
+    </svg>
+
+    <p class="adresse">raspberrypi.local</p>
+    <p class="hinweis">Beispieldaten im Mockup</p>
+  </footer>
+</div>
+</body>
+</html>
